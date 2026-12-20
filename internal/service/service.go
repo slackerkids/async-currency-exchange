@@ -93,7 +93,9 @@ func (s *Service) RecoverJobs(ctx context.Context) error {
 			return err
 		}
 
-		s.jobQueue.AddJob(job)
+		if err := s.jobQueue.AddJob(job); err != nil {
+			slog.WarnContext(ctx, "service", "adding job", err.Error())
+		}
 	}
 
 	slog.InfoContext(ctx, "jobs recovery started")
