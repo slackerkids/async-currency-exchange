@@ -4,13 +4,18 @@ import (
 	"context"
 	"errors"
 	"iter"
+	"reflect"
 	"testing"
+	"time"
 	"uuid"
 
 	"github.com/slackerkids/plata-currency-exchange.git/internal/model"
 )
 
 var (
+	finishedAt = time.Date(2026, time.December, 20, 13, 19, 50, 00, &time.Location{})
+	createdAt  = time.Date(2026, time.December, 20, 13, 19, 50, 00, &time.Location{})
+
 	NewJobUUID      = uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	ExistingJobUUID = uuid.MustParse("22222222-2222-2222-2222-222222222222")
 
@@ -20,6 +25,7 @@ var (
 
 type MockQuoteRepository struct {
 	GetOrCreateJobFunc func(ctx context.Context, job *Job) (*Job, error)
+	GetQuoteByIDFunc   func(ctx context.Context, id uuid.UUID) (*model.QuoteResult, error)
 }
 
 func (m *MockQuoteRepository) GetOrCreateJob(ctx context.Context, job *Job) (*Job, error) {
@@ -31,7 +37,7 @@ func (m *MockQuoteRepository) GetLatestQuote(ctx context.Context, base, quote st
 }
 
 func (m *MockQuoteRepository) GetQuoteByID(ctx context.Context, id uuid.UUID) (*model.QuoteResult, error) {
-	return &model.QuoteResult{}, nil
+	return m.GetQuoteByIDFunc(ctx, id)
 }
 
 func (m *MockQuoteRepository) ListPendingJobs(ctx context.Context) (iter.Seq2[*Job, error], error) {
@@ -141,6 +147,73 @@ func TestUpdateQuote(t *testing.T) {
 
 			if queue.Counter != tt.queueCount {
 				t.Fatalf("got jobs: %d, want jobs: %d", queue.Counter, tt.queueCount)
+			}
+		})
+	}
+}
+
+func TestGetQuoteByID(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		id        uuid.UUID
+		want      *model.QuoteResult
+		repoFunc  func(ctx context.Context, id uuid.UUID) (*model.QuoteResult, error)
+		wantError error
+	}{
+		{
+			name: "got quote by id",
+			id:   ExistingJobUUID,
+			want: &model.QuoteResult{
+				ID:         ExistingJobUUID,
+				Base:       "USD",
+				Quote:      "MXN",
+				Rate:       new(float64(20.12)),
+				Status:     "DONE",
+				FinishedAt: &finishedAt,
+				CreatedAt:  &createdAt,
+			},
+			repoFunc: func(ctx context.Context, id uuid.UUID) (*model.QuoteResult, error) {
+				return &model.QuoteResult{
+					ID:         ExistingJobUUID,
+					Base:       "USD",
+					Quote:      "MXN",
+					Rate:       new(float64(20.12)),
+					Status:     "DONE",
+					FinishedAt: &finishedAt,
+					CreatedAt:  &createdAt,
+				}, nil
+			},
+			wantError: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := &MockQuoteRepository{GetQuoteByIDFunc: tt.repoFunc}
+			queue := &MockJobQueue{}
+
+			svc := Service{
+				jobQueue:        queue,
+				quoteRepository: repo,
+				newID:           func() uuid.UUID { return NewJobUUID },
+			}
+
+			result, err := svc.GetQuoteByID(t.Context(), tt.id)
+			if tt.wantError != nil {
+				if !errors.Is(err, tt.wantError) {
+					t.Fatalf("got err: %v, want err: %v", err, tt.wantError)
+				}
+				return
+			}
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if !reflect.DeepEqual(result, tt.want) {
+				t.Fatalf("got model result: %v, want: %v", &result, &tt.want)
 			}
 		})
 	}
