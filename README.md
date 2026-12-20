@@ -1,4 +1,4 @@
-# Plata Currency Exchange
+# Async Currency Exchange
 
 **Make sure your Go version is 1.27.1 or above and Docker is running**
 
@@ -17,7 +17,7 @@
 
 ## Testing
 
-Postman Collection is here [collection](./docs/plata_exchange_rate_api_collection.json)
+Postman Collection is here [collection](./docs/async_exchange_rate_api_collection.json)
 You can import collection and use collection variables for testing.
 
 - POST - Update quote
@@ -95,7 +95,7 @@ As a project structure i choose layered architecture with model (entities), serv
 With this setup it would be easy to manage and add new functionality to the codebase initially and also allow to scale as the project grows. And because of dependency injection we can switch internal implementation without breaking other layers.
 
 ```
-plata-currency-exchange
+async-currency-exchange
 ├── Makefile
 ├── README.md
 ├── bin
