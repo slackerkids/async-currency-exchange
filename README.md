@@ -150,10 +150,10 @@ erDiagram
 
 ### What i've add to project
 
-Because of deadline i didn't had time to add unit tests for the project. But tests can be easily added thanks to architecture and interfaces which can mock connections.
+~~Because of deadline i didn't had time to add unit tests for the project. But tests can be easily added thanks to architecture and interfaces which can mock connections.~~
 
 User authentication and authorization to avoid service abuse and enable rate limiting
 
 Swagger documentation
 
-Currently service layer returns raw errors from db. It's important to make domain errors to be unserstandable for user 
+Currently service layer returns raw errors from db. It's important to present redeable errors to not confuse users

@@ -30,18 +30,20 @@ type QuoteRepository interface {
 type Service struct {
 	jobQueue        JobQueue
 	quoteRepository QuoteRepository
+	newID           func() uuid.UUID
 }
 
 func New(jobQueue JobQueue, quoteRepository QuoteRepository) *Service {
 	return &Service{
 		jobQueue:        jobQueue,
 		quoteRepository: quoteRepository,
+		newID:           uuid.NewV7,
 	}
 }
 
 func (s *Service) UpdateQuote(ctx context.Context, base, quote string) (*Job, error) {
 	job := &Job{
-		ID:    uuid.NewV7(),
+		ID:    s.newID(),
 		Base:  base,
 		Quote: quote,
 	}
@@ -91,7 +93,9 @@ func (s *Service) RecoverJobs(ctx context.Context) error {
 			return err
 		}
 
-		s.jobQueue.AddJob(job)
+		if err := s.jobQueue.AddJob(job); err != nil {
+			slog.WarnContext(ctx, "service", "adding job", err.Error())
+		}
 	}
 
 	slog.InfoContext(ctx, "jobs recovery started")
